@@ -6,6 +6,9 @@ on:
     branches: [main]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -44,3 +47,10 @@ jobs:
           name: HisnDhikr-debug-apk
           path: extracted/**/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
+
+      - name: Publish download link
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp "$(find extracted -name 'app-debug.apk' -print -quit)" HisnAlMuslim.apk
+          gh release create "v${{ github.run_number }}" HisnAlMuslim.apk --title "Hisn Al-Muslim ${{ github.run_number }}" --notes "APK" --latest
