@@ -1,9 +1,9 @@
-
 name: Build HisnDhikr APK
 
 on:
   push:
     branches: [main]
+  pull_request:
   workflow_dispatch:
 
 permissions:
@@ -28,29 +28,23 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      - name: Extract project ZIP
-        run: |
-          mkdir -p extracted
-          ZIP_FILE=$(find . -maxdepth 1 -name '*.zip' | head -n 1)
-          test -n "$ZIP_FILE"
-          unzip -q "$ZIP_FILE" -d extracted
+      - name: Run unit tests
+        run: gradle :app:testDebugUnitTest
 
       - name: Build APK
-        run: |
-          PROJECT_DIR=$(dirname "$(find extracted -name settings.gradle.kts -print -quit)")
-          test -f "$PROJECT_DIR/settings.gradle.kts"
-          gradle -p "$PROJECT_DIR" :app:assembleDebug
+        run: gradle :app:assembleDebug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: HisnDhikr-debug-apk
-          path: extracted/**/app/build/outputs/apk/debug/*.apk
+          path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
 
       - name: Publish download link
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          cp "$(find extracted -name 'app-debug.apk' -print -quit)" HisnAlMuslim.apk
+          cp app/build/outputs/apk/debug/app-debug.apk HisnAlMuslim.apk
           gh release create "v${{ github.run_number }}" HisnAlMuslim.apk --title "Hisn Al-Muslim ${{ github.run_number }}" --notes "APK" --latest
