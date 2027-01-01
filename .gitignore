@@ -1,0 +1,37 @@
+# Gradle / Android build output
+.gradle/
+build/
+app/build/
+captures/
+.externalNativeBuild/
+.cxx/
+
+# Local machine config (SDK path etc.) — never commit
+local.properties
+
+# IDE
+.idea/
+*.iml
+.project
+.classpath
+.settings/
+.vscode/
+
+# Signing material — never commit
+*.jks
+*.keystore
+keystore.properties
+signing.properties
+
+# Generated vendored assets (decoded from tools/vendored-assets at build time)
+app/src/main/res/font/
+app/src/main/res/drawable-nodpi/logo.png
+
+# OS noise
+.DS_Store
+Thumbs.db
+
+# Archives / APKs (releases are published via GitHub Releases)
+*.zip
+*.apk
+*.aab

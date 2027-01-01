@@ -46,3 +46,29 @@
 صاحب التطبيق: [Farouk-mzg](https://github.com/Farouk-mzg)
 
 </div>
+
+---
+
+## 🛠️ للمطوّرين / For developers
+
+The Android source now lives directly in this repository (it used to ship as
+`HisnAlMuslim-v3.zip`):
+
+- `app/` — the Kotlin + Jetpack Compose app (`com.hisndhikr.app`)
+- `gradle/libs.versions.toml` — dependency versions
+- `tools/vendored-assets/` — fonts + logo vendored as base64 text, decoded
+  at build time (see the README in that folder for why)
+- `docs/CI_WORKFLOW.md` — the GitHub Actions workflow this repo should use
+
+Build requirements: JDK 17, Android SDK platform 35 + build-tools 34/35,
+Gradle 8.9 (there is no `gradle-wrapper.jar` in the repo yet; CI installs
+Gradle itself). Then:
+
+```bash
+echo "sdk.dir=/path/to/android-sdk" > local.properties
+gradle :app:assembleDebug        # debug APK
+gradle :app:testDebugUnitTest    # unit tests
+```
+
+`local.properties`, keystores and build output are git-ignored; never commit
+signing material.
