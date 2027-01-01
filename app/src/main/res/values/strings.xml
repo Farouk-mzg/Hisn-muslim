@@ -1,0 +1,10 @@
+<resources>
+    <string name="app_name">حصن المسلم</string>
+    <string name="notification_channel_name">تذكيرات الأذكار العائمة</string>
+    <string name="notification_channel_desc">إشعار دائم لإبقاء خدمة بطاقات الأذكار العائمة نشطة</string>
+    <string name="notification_title">حصن المسلم يعمل</string>
+    <string name="notification_text">تظهر بطاقة الذكر على يمين الشاشة وفق الإعدادات</string>
+    <string name="notification_action_stop">إيقاف</string>
+    <string name="notification_action_show_now">إظهار ذكر الآن</string>
+    <string name="overlay_dismiss_hint">اضغط لإخفاء بطاقة الذكر</string>
+</resources>

@@ -1,0 +1,7 @@
+<resources>
+    <style name="Theme.HisnDhikr" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:statusBarColor">@color/ivory_surface</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:navigationBarColor">@color/ivory_surface</item>
+    </style>
+</resources>
