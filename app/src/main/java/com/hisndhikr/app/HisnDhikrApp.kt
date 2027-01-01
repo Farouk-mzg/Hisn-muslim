@@ -2,6 +2,7 @@ package com.hisndhikr.app
 
 import android.app.Application
 import com.hisndhikr.app.core.preferences.UserPreferencesRepository
+import com.hisndhikr.app.data.card.CardStateRepository
 import com.hisndhikr.app.data.encyclopedia.EncyclopediaRepository
 import com.hisndhikr.app.data.repositories.DhikrRepository
 import com.hisndhikr.app.domain.dhikr.DhikrSelector
@@ -20,11 +21,15 @@ class HisnDhikrApp : Application() {
     lateinit var encyclopediaRepository: EncyclopediaRepository
         private set
 
+    lateinit var cardStateRepository: CardStateRepository
+        private set
+
     override fun onCreate() {
         super.onCreate()
         dhikrRepository = DhikrRepository(this)
         preferencesRepository = UserPreferencesRepository(this)
-        dhikrSelector = DhikrSelector(dhikrRepository, preferencesRepository)
         encyclopediaRepository = EncyclopediaRepository(this)
+        cardStateRepository = CardStateRepository(this)
+        dhikrSelector = DhikrSelector(encyclopediaRepository, cardStateRepository)
     }
 }

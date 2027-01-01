@@ -22,6 +22,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -39,9 +40,10 @@ import com.hisndhikr.app.data.models.CardShape
 import com.hisndhikr.app.data.models.DhikrFont
 import com.hisndhikr.app.ui.theme.HisnFonts
 import com.hisndhikr.app.data.models.Dhikr
-import com.hisndhikr.app.data.models.DhikrCategory
 import com.hisndhikr.app.data.models.OverlayColorTheme
-import com.hisndhikr.app.data.models.SelectionOrder
+import com.hisndhikr.app.data.card.CardDhikr
+import com.hisndhikr.app.data.card.CardSettings
+import com.hisndhikr.app.domain.card.TimedGroup
 import com.hisndhikr.app.overlay.ui.FloatingDhikrCard
 import com.hisndhikr.app.ui.theme.GoldAccent
 import com.hisndhikr.app.ui.common.PermissionState
@@ -56,7 +58,10 @@ fun SettingsScreen(
     previewDhikr: Dhikr,
     previewQuranDhikr: Dhikr,
     permissions: PermissionState,
+    cardSettings: CardSettings,
+    builtInShortAdhkar: List<CardDhikr>,
     onSaveSettings: (UserSettings) -> Unit,
+    onSaveCardSettings: (CardSettings) -> Unit,
     onResetAllDefaults: () -> Unit
 ) {
     var draft by remember(savedSettings) { mutableStateOf(savedSettings) }
@@ -244,39 +249,12 @@ fun SettingsScreen(
             }
         }
 
-        // Order & Categories
-        SettingsCard(title = "اختيار الأذكار والتصنيفات") {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                SelectionOrder.entries.forEach { order ->
-                    FilterChip(
-                        selected = draft.selectionOrder == order,
-                        onClick = { draft = draft.copy(selectionOrder = order) },
-                        label = { Text(order.displayNameAr) }
-                    )
-                }
-            }
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(2.dp)
-            ) {
-                DhikrCategory.entries.forEach { category ->
-                    val selected = category in draft.selectedCategories
-                    FilterChip(
-                        selected = selected,
-                        onClick = {
-                            val next = draft.selectedCategories.toMutableSet()
-                            if (selected) {
-                                if (next.size > 1) next.remove(category)
-                            } else {
-                                next.add(category)
-                            }
-                            draft = draft.copy(selectedCategories = next)
-                        },
-                        label = { Text(category.displayNameAr) }
-                    )
-                }
-            }
-        }
+        // Floating-card pools: short anytime adhkar + timed groups
+        CardPoolsSettingsCard(
+            savedCardSettings = cardSettings,
+            builtInShortAdhkar = builtInShortAdhkar,
+            onSaveCardSettings = onSaveCardSettings
+        )
 
         // Save / Reset Bar
         Row(
@@ -351,4 +329,171 @@ private fun SettingsCard(title: String, content: @Composable () -> Unit) {
             content()
         }
     }
+}
+
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun CardPoolsSettingsCard(
+    savedCardSettings: CardSettings,
+    builtInShortAdhkar: List<CardDhikr>,
+    onSaveCardSettings: (CardSettings) -> Unit
+) {
+    var draft by remember(savedCardSettings) { mutableStateOf(savedCardSettings) }
+    var newCustomText by remember { mutableStateOf("") }
+    val hasChanges = draft != savedCardSettings
+
+    SettingsCard(title = "أذكار البطاقة العائمة") {
+        Text(
+            text = "الأذكار القصيرة تدور في كل وقت. أذكار الصباح والمساء والنوم تجي بالتقسيط في وقتها، مخلطة مع القصيرة، واللمسة على البطاقة تعني قريتها. أذكار المناسبات (دخول المسجد، بعد الصلاة...) ما تطلعش في البطاقة أبداً، تلقاها في الموسوعة.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+
+        LabeledSlider(
+            label = "ذكر وقتي بعد كل كم ذكر قصير",
+            valueText = "${draft.ratioShortPerTimed}",
+            value = draft.ratioShortPerTimed.toFloat(),
+            range = 0f..5f,
+            onValueChange = { draft = draft.copy(ratioShortPerTimed = it.roundToInt()) }
+        )
+
+        TimedGroup.entries.forEach { group ->
+            val enabled = group.name in draft.enabledGroups
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    group.displayNameAr,
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.Medium
+                )
+                StatusSwitch(
+                    checked = enabled,
+                    onCheckedChange = { on ->
+                        draft = draft.copy(
+                            enabledGroups = if (on) {
+                                draft.enabledGroups + group.name
+                            } else {
+                                draft.enabledGroups - group.name
+                            }
+                        )
+                    }
+                )
+            }
+            if (enabled) {
+                val window = draft.windowFor(group)
+                LabeledSlider(
+                    label = "بداية ${group.displayNameAr}",
+                    valueText = formatMinute(window.startMinute),
+                    value = (window.startMinute / 60).toFloat(),
+                    range = 0f..23f,
+                    onValueChange = { hour ->
+                        draft = draft.withWindow(group, startMinute = hour.roundToInt() * 60)
+                    }
+                )
+                LabeledSlider(
+                    label = "نهاية ${group.displayNameAr}",
+                    valueText = formatMinute(window.endMinute),
+                    value = (window.endMinute / 60).toFloat(),
+                    range = 0f..23f,
+                    onValueChange = { hour ->
+                        draft = draft.withWindow(group, endMinute = hour.roundToInt() * 60)
+                    }
+                )
+            }
+        }
+
+        Text("الأذكار القصيرة", style = MaterialTheme.typography.titleSmall)
+        Text(
+            text = "علّم اللي يطلعو في البطاقة. ما يتعاود حتى ذكر حتى يكملو كامل.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp)
+        ) {
+            (builtInShortAdhkar + draft.customShortAdhkar).forEach { dhikr ->
+                val selected = dhikr.id !in draft.disabledShortIds
+                FilterChip(
+                    selected = selected,
+                    onClick = {
+                        draft = draft.copy(
+                            disabledShortIds = if (selected) {
+                                draft.disabledShortIds + dhikr.id
+                            } else {
+                                draft.disabledShortIds - dhikr.id
+                            }
+                        )
+                    },
+                    label = { Text(dhikr.text) }
+                )
+            }
+        }
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            OutlinedTextField(
+                value = newCustomText,
+                onValueChange = { newCustomText = it },
+                placeholder = { Text("زيد ذكر قصير من عندك...") },
+                singleLine = true,
+                modifier = Modifier.weight(1f)
+            )
+            Button(
+                onClick = {
+                    val text = newCustomText.trim()
+                    if (text.isNotEmpty()) {
+                        draft = draft.copy(
+                            customShortAdhkar = draft.customShortAdhkar + CardDhikr(
+                                id = "custom_${System.currentTimeMillis()}",
+                                text = text
+                            )
+                        )
+                        newCustomText = ""
+                    }
+                },
+                shape = RoundedCornerShape(12.dp)
+            ) {
+                Text("زيد")
+            }
+        }
+
+        Button(
+            onClick = { onSaveCardSettings(draft) },
+            enabled = hasChanges,
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(12.dp)
+        ) {
+            Text(if (hasChanges) "حفظ إعدادات الأذكار" else "إعدادات الأذكار محفوظة")
+        }
+    }
+}
+
+private fun formatMinute(minuteOfDay: Int): String =
+    if (minuteOfDay == 0) "منتصف الليل" else "%d:%02d".format(minuteOfDay / 60, minuteOfDay % 60)
+
+private fun CardSettings.withWindow(
+    group: TimedGroup,
+    startMinute: Int? = null,
+    endMinute: Int? = null
+): CardSettings = when (group) {
+    TimedGroup.MORNING -> copy(
+        morningStartMinute = startMinute ?: morningStartMinute,
+        morningEndMinute = endMinute ?: morningEndMinute
+    )
+    TimedGroup.EVENING -> copy(
+        eveningStartMinute = startMinute ?: eveningStartMinute,
+        eveningEndMinute = endMinute ?: eveningEndMinute
+    )
+    TimedGroup.SLEEP -> copy(
+        sleepStartMinute = startMinute ?: sleepStartMinute,
+        sleepEndMinute = endMinute ?: sleepEndMinute
+    )
 }

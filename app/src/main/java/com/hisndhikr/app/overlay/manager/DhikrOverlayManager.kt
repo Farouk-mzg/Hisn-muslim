@@ -38,6 +38,8 @@ import com.hisndhikr.app.permissions.PermissionHelper
  * Each overlay instance holds its own isolated visibility state and auto-dismiss handler
  * so rapid dismiss/re-show cycles never collide.
  */
+enum class CardDismissReason { TAP, TIMEOUT }
+
 class DhikrOverlayManager(private val context: Context) {
 
     private val windowManager = context.getSystemService(Context.WINDOW_SERVICE) as WindowManager
@@ -52,7 +54,7 @@ class DhikrOverlayManager(private val context: Context) {
         val owner: OverlayLifecycleOwner,
         val visibleState: MutableState<Boolean>,
         val autoDismissRunnable: Runnable,
-        val onDismissed: (() -> Unit)?
+        val onDismissed: ((CardDismissReason) -> Unit)?
     )
 
     val isShowing: Boolean
@@ -62,7 +64,7 @@ class DhikrOverlayManager(private val context: Context) {
     fun show(
         dhikr: Dhikr,
         settings: UserSettings,
-        onDismissed: (() -> Unit)? = null
+        onDismissed: ((CardDismissReason) -> Unit)? = null
     ): Boolean {
         if (activeOverlay != null) {
             return false // Prevent duplicate overlay cards
@@ -136,14 +138,14 @@ class DhikrOverlayManager(private val context: Context) {
                         opacityPercent = settings.cardOpacityPercent,
                         dhikrFont = settings.dhikrFont,
                         cardShape = settings.cardShape,
-                        onDismiss = { dismissInstance(instance) }
+                        onDismiss = { dismissInstance(instance, CardDismissReason.TAP) }
                     )
                 }
             }
         }
 
         val autoDismissRunnable = Runnable {
-            dismissInstance(instance)
+            dismissInstance(instance, CardDismissReason.TIMEOUT)
         }
         instance = ActiveOverlay(
             view = composeView,
@@ -177,7 +179,7 @@ class DhikrOverlayManager(private val context: Context) {
         }
     }
 
-    private fun dismissInstance(instance: ActiveOverlay) {
+    private fun dismissInstance(instance: ActiveOverlay, reason: CardDismissReason) {
         if (activeOverlay !== instance) return
         mainHandler.removeCallbacks(instance.autoDismissRunnable)
         activeOverlay = null
@@ -186,7 +188,7 @@ class DhikrOverlayManager(private val context: Context) {
         mainHandler.postDelayed({
             runCatching { windowManager.removeView(instance.view) }
             instance.owner.detach()
-            instance.onDismissed?.invoke()
+            instance.onDismissed?.invoke(reason)
         }, 230L)
     }
 

@@ -39,6 +39,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.hisndhikr.app.core.preferences.UserSettings
+import com.hisndhikr.app.data.card.CardSettings
 import com.hisndhikr.app.overlay.service.DhikrOverlayService
 import com.hisndhikr.app.permissions.PermissionHelper
 import com.hisndhikr.app.reminders.scheduler.DhikrReminderScheduler
@@ -74,6 +75,9 @@ private fun HisnDhikrMainContent(app: HisnDhikrApp) {
 
     val settings by app.preferencesRepository.settingsFlow.collectAsStateWithLifecycle(
         initialValue = UserSettings()
+    )
+    val cardSettings by app.cardStateRepository.settingsFlow.collectAsStateWithLifecycle(
+        initialValue = CardSettings()
     )
     val isServiceRunning by DhikrOverlayService.isRunning.collectAsStateWithLifecycle()
     val nextTriggerAtMillis by DhikrOverlayService.nextTriggerAtMillis.collectAsStateWithLifecycle()
@@ -196,6 +200,14 @@ private fun HisnDhikrMainContent(app: HisnDhikrApp) {
                     previewDhikr = dhikrOfTheDay,
                     previewQuranDhikr = previewQuranDhikr,
                     permissions = permissions,
+                    cardSettings = cardSettings,
+                    builtInShortAdhkar = remember { app.cardStateRepository.builtInShortAdhkar() },
+                    onSaveCardSettings = { updated ->
+                        scope.launch {
+                            app.cardStateRepository.saveSettings(updated)
+                            snackbarHostState.showSnackbar("تم حفظ إعدادات الأذكار")
+                        }
+                    },
                     onSaveSettings = { updated ->
                         scope.launch {
                             app.preferencesRepository.saveAll(updated)
