@@ -7,4 +7,7 @@
     <string name="notification_action_stop">إيقاف</string>
     <string name="notification_action_show_now">إظهار ذكر الآن</string>
     <string name="overlay_dismiss_hint">اضغط لإخفاء بطاقة الذكر</string>
+    <string name="widget_progress_desc">تقدم يومياتي اليوم: الخانات المعمّرة، التقييم، السلسلة والمسبحة</string>
+    <string name="widget_prayers_desc">صلوات اليوم: اضغط على الصلاة للتبديل بين في وقتها، متأخرة، فاتت</string>
+    <string name="widget_dhikr_desc">ذكر قصير يتجدد كل يوم، مع زر لذكر آخر</string>
 </resources>
