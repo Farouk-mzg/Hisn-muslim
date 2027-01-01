@@ -24,6 +24,7 @@ import com.hisndhikr.app.MainActivity
 import com.hisndhikr.app.R
 import com.hisndhikr.app.core.utilities.ReminderClock
 import com.hisndhikr.app.core.utilities.TimeUtils
+import com.hisndhikr.app.overlay.manager.CardDismissReason
 import com.hisndhikr.app.overlay.manager.DhikrOverlayManager
 import com.hisndhikr.app.permissions.PermissionHelper
 import com.hisndhikr.app.reminders.scheduler.DhikrReminderScheduler
@@ -225,8 +226,16 @@ class DhikrOverlayService : Service() {
         }
 
         if (!overlayManager.isShowing) {
-            val nextDhikr = app.dhikrSelector.selectNext(settings)
-            overlayManager.show(nextDhikr, settings)
+            val content = app.dhikrSelector.nextCard(settings)
+            overlayManager.show(content.dhikr, settings) { reason ->
+                // Tap = read/validated; auto-expire untouched = not read.
+                serviceScope.launch {
+                    when (reason) {
+                        CardDismissReason.TAP -> app.dhikrSelector.onCardTapped(content)
+                        CardDismissReason.TIMEOUT -> app.dhikrSelector.onCardTimedOut(content)
+                    }
+                }
+            }
         }
     }
 
@@ -239,9 +248,9 @@ class DhikrOverlayService : Service() {
     private suspend fun showPreviewCardOnce() {
         val app = application as HisnDhikrApp
         val settings = app.preferencesRepository.settingsFlow.first()
-        val previewDhikr = app.dhikrSelector.selectNext(settings)
+        val previewContent = app.dhikrSelector.previewCard()
         val started = overlayManager.show(
-            dhikr = previewDhikr,
+            dhikr = previewContent.dhikr,
             settings = settings,
             onDismissed = {
                 // If periodic reminders are NOT running, clean up this temporary foreground service
