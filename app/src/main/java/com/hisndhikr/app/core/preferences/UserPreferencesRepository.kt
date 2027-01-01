@@ -61,6 +61,7 @@ class UserPreferencesRepository(private val context: Context) {
         val LAST_SEQUENCE_INDEX = intPreferencesKey("last_sequence_index")
         val CARD_SHAPE = stringPreferencesKey("card_shape")
         val DHIKR_FONT = stringPreferencesKey("dhikr_font")
+        val FAVORITE_ITEM_IDS = stringSetPreferencesKey("favorite_item_ids")
     }
 
     val settingsFlow: Flow<UserSettings> = context.dataStore.data.map { prefs ->
@@ -134,5 +135,18 @@ class UserPreferencesRepository(private val context: Context) {
 
     suspend fun setLastSequenceIndex(index: Int) {
         context.dataStore.edit { it[Keys.LAST_SEQUENCE_INDEX] = index.coerceAtLeast(0) }
+    }
+
+    /** Encyclopedia favorite item ids (e.g. "ch_027_17"). */
+    val favoriteItemIdsFlow: Flow<Set<String>> = context.dataStore.data.map { prefs ->
+        prefs[Keys.FAVORITE_ITEM_IDS] ?: emptySet()
+    }
+
+    suspend fun setFavorite(itemId: String, favorite: Boolean) {
+        context.dataStore.edit { prefs ->
+            val current = prefs[Keys.FAVORITE_ITEM_IDS] ?: emptySet()
+            prefs[Keys.FAVORITE_ITEM_IDS] =
+                if (favorite) current + itemId else current - itemId
+        }
     }
 }

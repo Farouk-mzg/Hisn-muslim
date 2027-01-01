@@ -42,7 +42,7 @@ import com.hisndhikr.app.core.preferences.UserSettings
 import com.hisndhikr.app.overlay.service.DhikrOverlayService
 import com.hisndhikr.app.permissions.PermissionHelper
 import com.hisndhikr.app.reminders.scheduler.DhikrReminderScheduler
-import com.hisndhikr.app.ui.adhkar.AdhkarLibraryScreen
+import com.hisndhikr.app.ui.encyclopedia.EncyclopediaScreen
 import com.hisndhikr.app.ui.home.HomeScreen
 import com.hisndhikr.app.ui.settings.SettingsScreen
 import com.hisndhikr.app.ui.theme.HisnDhikrTheme
@@ -141,8 +141,8 @@ private fun HisnDhikrMainContent(app: HisnDhikrApp) {
                 NavigationBarItem(
                     selected = selectedTab == 1,
                     onClick = { selectedTab = 1 },
-                    icon = { Icon(Icons.Outlined.MenuBook, contentDescription = "الأذكار") },
-                    label = { Text("الأذكار") }
+                    icon = { Icon(Icons.Outlined.MenuBook, contentDescription = "الموسوعة") },
+                    label = { Text("الموسوعة") }
                 )
                 NavigationBarItem(
                     selected = selectedTab == 2,
@@ -165,7 +165,7 @@ private fun HisnDhikrMainContent(app: HisnDhikrApp) {
                     nextTriggerAtMillis = nextTriggerAtMillis,
                     permissions = permissions,
                     dhikrOfTheDay = dhikrOfTheDay,
-                    totalAdhkarCount = allAdhkar.size,
+                    totalAdhkarCount = remember { app.encyclopediaRepository.load().chapters.sumOf { it.items.size } },
                     onToggleService = {
                         if (isServiceRunning) {
                             DhikrReminderScheduler.stopReminders(context)
@@ -186,7 +186,10 @@ private fun HisnDhikrMainContent(app: HisnDhikrApp) {
                     onOpenSettings = { selectedTab = 2 }
                 )
 
-                1 -> AdhkarLibraryScreen(dhikrRepository = app.dhikrRepository)
+                1 -> EncyclopediaScreen(
+                    encyclopediaRepository = app.encyclopediaRepository,
+                    preferencesRepository = app.preferencesRepository
+                )
 
                 2 -> SettingsScreen(
                     savedSettings = settings,
