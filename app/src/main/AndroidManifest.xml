@@ -18,6 +18,9 @@
         android:maxSdkVersion="32" />
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
 
+    <!-- Light haptic feedback for the masbaha counter -->
+    <uses-permission android:name="android.permission.VIBRATE" />
+
     <!-- Restart reminders after a reboot or an app update -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 

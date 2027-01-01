@@ -14,6 +14,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.MenuBook
+import androidx.compose.material.icons.outlined.TouchApp
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
@@ -49,6 +50,7 @@ import com.hisndhikr.app.reminders.receivers.YawmiyatiReminderScheduler
 import com.hisndhikr.app.reminders.scheduler.DhikrReminderScheduler
 import com.hisndhikr.app.ui.encyclopedia.EncyclopediaScreen
 import com.hisndhikr.app.ui.home.HomeScreen
+import com.hisndhikr.app.ui.masbaha.MasbahaScreen
 import com.hisndhikr.app.ui.settings.SettingsScreen
 import com.hisndhikr.app.ui.yawmiyati.YawmiyatiScreen
 import com.hisndhikr.app.ui.theme.HisnDhikrTheme
@@ -169,6 +171,12 @@ private fun HisnDhikrMainContent(app: HisnDhikrApp) {
                 NavigationBarItem(
                     selected = selectedTab == 3,
                     onClick = { selectedTab = 3 },
+                    icon = { Icon(Icons.Outlined.TouchApp, contentDescription = "المسبحة") },
+                    label = { Text("المسبحة") }
+                )
+                NavigationBarItem(
+                    selected = selectedTab == 4,
+                    onClick = { selectedTab = 4 },
                     icon = { Icon(Icons.Outlined.Settings, contentDescription = "الإعدادات") },
                     label = { Text("الإعدادات") }
                 )
@@ -205,7 +213,7 @@ private fun HisnDhikrMainContent(app: HisnDhikrApp) {
                         }
                     },
                     onOpenLibrary = { selectedTab = 1 },
-                    onOpenSettings = { selectedTab = 3 }
+                    onOpenSettings = { selectedTab = 4 }
                 )
 
                 1 -> EncyclopediaScreen(
@@ -221,7 +229,9 @@ private fun HisnDhikrMainContent(app: HisnDhikrApp) {
                     }
                 )
 
-                3 -> SettingsScreen(
+                3 -> MasbahaScreen(repository = app.yawmiyatiRepository)
+
+                4 -> SettingsScreen(
                     savedSettings = settings,
                     previewDhikr = dhikrOfTheDay,
                     previewQuranDhikr = previewQuranDhikr,
