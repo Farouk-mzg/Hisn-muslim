@@ -52,6 +52,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.hisndhikr.app.core.preferences.UserPreferencesRepository
+import com.hisndhikr.app.data.encyclopedia.EncyclopediaCategories
+import com.hisndhikr.app.data.encyclopedia.EncyclopediaCategory
 import com.hisndhikr.app.data.encyclopedia.EncyclopediaChapter
 import com.hisndhikr.app.data.encyclopedia.EncyclopediaItem
 import com.hisndhikr.app.data.encyclopedia.EncyclopediaRepository
@@ -78,6 +80,7 @@ fun EncyclopediaScreen(
 
     var query by remember { mutableStateOf("") }
     var showFavoritesOnly by remember { mutableStateOf(false) }
+    var openCategoryId by remember { mutableStateOf<String?>(null) }
     var openChapterId by remember { mutableStateOf<String?>(null) }
     var highlightItemId by remember { mutableStateOf<String?>(null) }
 
@@ -163,7 +166,7 @@ fun EncyclopediaScreen(
             FilterChip(
                 selected = !showFavoritesOnly,
                 onClick = { showFavoritesOnly = false },
-                label = { Text("كل الأبواب") }
+                label = { Text("الفئات") }
             )
             FilterChip(
                 selected = showFavoritesOnly,
@@ -225,16 +228,109 @@ fun EncyclopediaScreen(
                 }
 
                 else -> {
-                    items(data.chapters, key = { it.id }) { chapter ->
-                        ChapterRow(
-                            chapter = chapter,
-                            onClick = {
-                                openChapterId = chapter.id
-                                highlightItemId = null
+                    val openCategory = openCategoryId?.let { EncyclopediaCategories.byId(it) }
+                    if (openCategory == null) {
+                        // Categories first: 133 flat chapters is overwhelming.
+                        items(EncyclopediaCategories.all, key = { it.id }) { category ->
+                            CategoryRow(
+                                category = category,
+                                chapterCount = EncyclopediaCategories
+                                    .chaptersOf(category, data.chapters).size,
+                                onClick = { openCategoryId = category.id }
+                            )
+                        }
+                    } else {
+                        item {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                IconButton(onClick = { openCategoryId = null }) {
+                                    Icon(
+                                        imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
+                                        contentDescription = "رجوع للفئات",
+                                        tint = MaterialTheme.colorScheme.primary
+                                    )
+                                }
+                                Text(
+                                    text = "${openCategory.icon} ${openCategory.title}",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                Text(
+                                    text = "${openCategory.chapterIds.size} باباً",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
                             }
-                        )
+                        }
+                        items(
+                            EncyclopediaCategories.chaptersOf(openCategory, data.chapters),
+                            key = { it.id }
+                        ) { chapter ->
+                            ChapterRow(
+                                chapter = chapter,
+                                onClick = {
+                                    openChapterId = chapter.id
+                                    highlightItemId = null
+                                }
+                            )
+                        }
                     }
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CategoryRow(
+    category: EncyclopediaCategory,
+    chapterCount: Int,
+    onClick: () -> Unit
+) {
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick),
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.55f))
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Text(text = category.icon, fontSize = 26.sp)
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
+                Text(
+                    text = category.title,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Text(
+                    text = category.subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            Surface(
+                shape = RoundedCornerShape(8.dp),
+                color = MaterialTheme.colorScheme.primaryContainer
+            ) {
+                Text(
+                    text = "$chapterCount باباً",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                )
             }
         }
     }
