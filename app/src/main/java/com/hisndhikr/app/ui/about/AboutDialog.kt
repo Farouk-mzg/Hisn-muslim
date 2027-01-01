@@ -36,6 +36,7 @@ fun AboutDialog(onClose: () -> Unit) {
                 Image(painterResource(R.drawable.logo), contentDescription = null, modifier = Modifier.size(112.dp))
                 Body("تطبيق يذكّرك بالله وأنت تستعمل هاتفك: بطاقة هادئة تظهر فوق التطبيقات وتختفي بلمسة، ومعها مكتبة للأذكار والأدعية. يعمل بلا إنترنت، ولا يقرأ محتوى تطبيقاتك.")
                 Body("الأذكار من كتاب «حصن المسلم» للشيخ سعيد بن علي بن وهف القحطاني رحمه الله.")
+                Body("بيانات الموسوعة: نصوص وأبواب ومراجع من مشروع Muslim Data (رخصة Apache-2.0)، وأعداد التكرار من مجموعة OpenDua (رخصة CC BY 4.0). التفاصيل في ملف LICENSE-dataset.txt داخل التطبيق.")
                 if (OWNER_NAME.isNotBlank()) Body("صاحب التطبيق: $OWNER_NAME")
                 Text(
                     "ادعوا لي ولوالديّ، فهذا العمل صدقة جارية عنهم.",

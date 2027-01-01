@@ -154,7 +154,7 @@ fun HomeScreen(
         }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             OutlinedButton(onClick = onOpenLibrary, modifier = Modifier.weight(1f)) {
-                Text("المكتبة ($totalAdhkarCount)")
+                Text("الموسوعة ($totalAdhkarCount)")
             }
             OutlinedButton(onClick = onOpenSettings, modifier = Modifier.weight(1f)) {
                 Text("الإعدادات")
