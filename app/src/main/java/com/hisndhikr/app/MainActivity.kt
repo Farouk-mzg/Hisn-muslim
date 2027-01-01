@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.MenuBook
 import androidx.compose.material.icons.outlined.Settings
@@ -24,6 +25,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -40,12 +42,15 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.hisndhikr.app.core.preferences.UserSettings
 import com.hisndhikr.app.data.card.CardSettings
+import com.hisndhikr.app.data.card.CardState
 import com.hisndhikr.app.overlay.service.DhikrOverlayService
 import com.hisndhikr.app.permissions.PermissionHelper
+import com.hisndhikr.app.reminders.receivers.YawmiyatiReminderScheduler
 import com.hisndhikr.app.reminders.scheduler.DhikrReminderScheduler
 import com.hisndhikr.app.ui.encyclopedia.EncyclopediaScreen
 import com.hisndhikr.app.ui.home.HomeScreen
 import com.hisndhikr.app.ui.settings.SettingsScreen
+import com.hisndhikr.app.ui.yawmiyati.YawmiyatiScreen
 import com.hisndhikr.app.ui.theme.HisnDhikrTheme
 import com.hisndhikr.app.ui.common.PermissionState
 import kotlinx.coroutines.flow.first
@@ -79,6 +84,9 @@ private fun HisnDhikrMainContent(app: HisnDhikrApp) {
     val cardSettings by app.cardStateRepository.settingsFlow.collectAsStateWithLifecycle(
         initialValue = CardSettings()
     )
+    val cardState by app.cardStateRepository.stateFlow.collectAsStateWithLifecycle(
+        initialValue = CardState()
+    )
     val isServiceRunning by DhikrOverlayService.isRunning.collectAsStateWithLifecycle()
     val nextTriggerAtMillis by DhikrOverlayService.nextTriggerAtMillis.collectAsStateWithLifecycle()
     fun readPermissions() = PermissionState(
@@ -88,6 +96,10 @@ private fun HisnDhikrMainContent(app: HisnDhikrApp) {
     )
     var permissions by remember { mutableStateOf(readPermissions()) }
     var selectedTab by remember { mutableIntStateOf(0) }
+
+    LaunchedEffect(Unit) {
+        YawmiyatiReminderScheduler.schedule(context)
+    }
 
     val allAdhkar = remember { app.dhikrRepository.getAllAdhkar() }
     val dhikrOfTheDay = remember { app.dhikrRepository.getDhikrOfTheDay() }
@@ -151,6 +163,12 @@ private fun HisnDhikrMainContent(app: HisnDhikrApp) {
                 NavigationBarItem(
                     selected = selectedTab == 2,
                     onClick = { selectedTab = 2 },
+                    icon = { Icon(Icons.Outlined.CheckCircle, contentDescription = "يومياتي") },
+                    label = { Text("يومياتي") }
+                )
+                NavigationBarItem(
+                    selected = selectedTab == 3,
+                    onClick = { selectedTab = 3 },
                     icon = { Icon(Icons.Outlined.Settings, contentDescription = "الإعدادات") },
                     label = { Text("الإعدادات") }
                 )
@@ -187,7 +205,7 @@ private fun HisnDhikrMainContent(app: HisnDhikrApp) {
                         }
                     },
                     onOpenLibrary = { selectedTab = 1 },
-                    onOpenSettings = { selectedTab = 2 }
+                    onOpenSettings = { selectedTab = 3 }
                 )
 
                 1 -> EncyclopediaScreen(
@@ -195,7 +213,15 @@ private fun HisnDhikrMainContent(app: HisnDhikrApp) {
                     preferencesRepository = app.preferencesRepository
                 )
 
-                2 -> SettingsScreen(
+                2 -> YawmiyatiScreen(
+                    repository = app.yawmiyatiRepository,
+                    cardState = cardState,
+                    onReminderSettingsChanged = {
+                        scope.launch { YawmiyatiReminderScheduler.schedule(context) }
+                    }
+                )
+
+                3 -> SettingsScreen(
                     savedSettings = settings,
                     previewDhikr = dhikrOfTheDay,
                     previewQuranDhikr = previewQuranDhikr,
