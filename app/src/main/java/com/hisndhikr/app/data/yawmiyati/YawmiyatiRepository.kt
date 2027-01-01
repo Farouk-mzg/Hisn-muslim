@@ -6,6 +6,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.hisndhikr.app.widgets.HisnWidgets
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -48,6 +49,7 @@ class YawmiyatiRepository(private val context: Context) {
         context.yawmiyatiDataStore.edit { prefs ->
             prefs[Keys.DATA] = json.encodeToString(YawmiyatiData.serializer(), data)
         }
+        runCatching { HisnWidgets.refresh(context) }
     }
 
     suspend fun update(transform: (YawmiyatiData) -> YawmiyatiData) {
@@ -67,6 +69,16 @@ class YawmiyatiRepository(private val context: Context) {
                     day.remove("${itemKey}_at")
                 }
             }
+            data.copy(days = data.days + (dateKey to day))
+        }
+    }
+
+    /** Remove one answer (used by the prayers widget cycle back to blank). */
+    suspend fun clearAnswer(dateKey: String, itemKey: String) {
+        update { data ->
+            val day = (data.days[dateKey] ?: emptyMap()).toMutableMap()
+            day.remove(itemKey)
+            day.remove("${itemKey}_at")
             data.copy(days = data.days + (dateKey to day))
         }
     }
